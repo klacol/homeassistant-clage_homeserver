@@ -1,4 +1,5 @@
 """Platform for clage_homeserver sensor integration."""
+from datetime import datetime
 import logging
 from .sensor_definition import SensorDefinition
 from homeassistant import core, config_entries
@@ -120,7 +121,7 @@ _sensors = [
         definition="",
         unit=None,
         state_class=None,
-        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        device_class=None,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     SensorDefinition(
@@ -149,6 +150,15 @@ _sensors = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         entity_category=None,
+    ),
+    SensorDefinition(
+        system_name="heater_status_tLimit",
+        name="Temperaturlimit",
+        definition="Maximale Auslauftemperatur; 0 = aus",
+        unit=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     SensorDefinition(
         system_name="heater_status_tIn",
@@ -208,18 +218,18 @@ _sensors = [
         system_name="heater_status_flow",
         name="Aktuelle Durchflussmenge",
         definition="",
-        unit=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
+        unit=UnitOfVolumeFlowRate.LITERS_PER_MINUTE,
         state_class=SensorStateClass.MEASUREMENT,
-        device_class=SensorDeviceClass.WATER,
+        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
         entity_category=None,
     ),
     SensorDefinition(
         system_name="heater_status_flowMax",
         name="Maximale Durchflussmenge",
         definition="",
-        unit=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
-        state_class=SensorStateClass.MEASUREMENT,
-        device_class=SensorDeviceClass.WATER,
+        unit=None,
+        state_class=None,
+        device_class=None,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     SensorDefinition(
@@ -246,23 +256,23 @@ _sensors = [
         definition="Aktuelle Leistungsaufnahme des Durchlauferhitzers",
         unit=POWER_KILO_WATT,
         state_class=SensorStateClass.MEASUREMENT,
-        device_class=None,
+        device_class=SensorDeviceClass.POWER,
         entity_category=None,
     ),
     SensorDefinition(
         system_name="heater_status_powerMax",
         name="Leistungsaufnahme max.",
-        definition="Höchstwert der Leistungsaufnahme des Durchlauferhitzers",
+        definition="Nennleistung des Durchlauferhitzers",
         unit=POWER_KILO_WATT,
         state_class=SensorStateClass.MEASUREMENT,
-        device_class=None,
+        device_class=SensorDeviceClass.POWER,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     SensorDefinition(
         system_name="heater_status_power100",
-        name="Maximale Leistung",
-        definition="Höchstwert der Leistungsaufnahme des Durchlauferhitzers",
-        unit=POWER_KILO_WATT,
+        name="Leistungsauslastung",
+        definition="Prozentuale Leistungsauslastung",
+        unit=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=None,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -307,9 +317,9 @@ _sensors = [
         system_name="heater_setup_flowMax",
         name="Durchflussmengenbegrenzung (Liter/Minute)",
         definition="Durchflussmengenbegrenzung 0/255=aus, 253=ECO,254=AUTO",
-        unit=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
-        state_class=SensorStateClass.MEASUREMENT,
-        device_class=SensorDeviceClass.WATER,
+        unit=None,
+        state_class=None,
+        device_class=None,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     SensorDefinition(
@@ -360,10 +370,10 @@ _sensors = [
     SensorDefinition(
         system_name="heater_setup_powerMax",
         name="Leistungsaufnahme (max.)",
-        definition="Höchstwert der Leistungsaufnahme",
+        definition="Nennleistung des Durchlauferhitzers",
         unit=POWER_KILO_WATT,
         state_class=SensorStateClass.MEASUREMENT,
-        device_class=None,
+        device_class=SensorDeviceClass.POWER,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     SensorDefinition(
@@ -585,11 +595,19 @@ class ClageHomeserverSensor(CoordinatorEntity, SensorEntity):
         return f"{self.homeservername}_{self._attribute}"
 
     @property
-    def state(self):
+    def native_value(self):
         """Return the state of the sensor."""
-        return self.coordinator.data.get(self.homeservername, {}).get(self._attribute)
+        value = self.coordinator.data.get(self.homeservername, {}).get(
+            self._attribute
+        )
+        if self._attribute == "homeserver_time" and isinstance(value, str):
+            try:
+                return datetime.fromisoformat(value)
+            except ValueError:
+                return None
+        return value
 
     @property
-    def unit_of_measurement(self):
+    def native_unit_of_measurement(self):
         """Return the unit of measurement."""
         return self._unit

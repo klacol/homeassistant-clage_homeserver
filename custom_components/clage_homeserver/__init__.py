@@ -3,12 +3,13 @@ import voluptuous as vol
 import ipaddress
 import logging
 from datetime import timedelta
+from time import monotonic
 import homeassistant.helpers.config_validation as cv
 from homeassistant.const import CONF_HOST, CONF_SCAN_INTERVAL
 from homeassistant.core import valid_entity_id
 from homeassistant import core
 from homeassistant.helpers.discovery import async_load_platform
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.helpers import device_registry as dr
 
 from .const import (
@@ -30,8 +31,11 @@ SERVICE_HOMESERVE_NAME_ATTRIBUTE = "homeserver_name"
 SERVICE_HEATER_ID_ATTRIBUTE = "heater_id"
 SERVICE_HEATER_TEMPERATURE = "temperature"
 
-MIN_UPDATE_INTERVAL = timedelta(seconds=10)
-DEFAULT_UPDATE_INTERVAL = timedelta(seconds=20)
+MIN_UPDATE_INTERVAL = timedelta(seconds=5)
+DEFAULT_UPDATE_INTERVAL = timedelta(seconds=5)
+
+SETUP_UPDATE_INTERVAL = 300
+TOTALS_UPDATE_INTERVAL = 60
 
 CONFIG_SCHEMA = vol.Schema(
     {
@@ -128,45 +132,86 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     return True
 
 class HomeserverStateFetcher:
-    """Class to manage the states of the homeserver and heater"""
+    """Fetch live, setup and consumption data independently."""
 
     def __init__(self, hass):
         self._hass = hass
+        self._cache = {}
+        self._last_setup = {}
+        self._last_totals = {}
+        self._instances = {}
+
+    def _forget_removed_homeservers(self, homeservers):
+        """Drop cached data of homeservers that are no longer configured."""
+        for name in list(self._cache):
+            if name not in homeservers:
+                self._cache.pop(name, None)
+                self._last_setup.pop(name, None)
+                self._last_totals.pop(name, None)
+                self._instances.pop(name, None)
+
+    def _reset_if_instance_changed(self, name, homeserver):
+        """Reset cached data when the API instance was recreated."""
+        if self._instances.get(name) is homeserver:
+            return
+        self._cache[name] = {}
+        self._last_setup.pop(name, None)
+        self._last_totals.pop(name, None)
+        self._instances[name] = homeserver
 
     async def fetch_states(self):
-        """Fetch the actual states from the homeserver"""
-
-        _LOGGER.debug("Updating the states")
+        """Fetch the states from all configured homeservers."""
         homeservers = self._hass.data[DOMAIN]["api"]
-        data = self.coordinator.data if self.coordinator.data else {}
-        for homeserver_id in homeservers.keys():
-            homeserver = homeservers[homeserver_id]
+        data = {}
+        now = monotonic()
 
-            _LOGGER.debug(
-                "Fetch the states (status) from the CLAGE Homeserver '%s' und update them in Home Assistant",
-                homeserver_id,
-            )
-            fetched_states = dict(
-                await self._hass.async_add_executor_job(homeserver.requestStatus)
-            )
+        self._forget_removed_homeservers(homeservers)
 
-            _LOGGER.debug(
-                "Fetch the states (setup) from the CLAGE Homeserver '%s' und update them in Home Assistant",
-                homeserver_id,
-            )
-            fetched_states.update(
-                await self._hass.async_add_executor_job(homeserver.requestSetup)
-            )
+        for name, homeserver in homeservers.items():
+            self._reset_if_instance_changed(name, homeserver)
+            cached = self._cache[name]
 
-            _LOGGER.debug(
-                "Fetch the consumption logs from the CLAGE Homeserver '%s' und update them in Home Assistant",
-                homeserver_id,
+            live_data = await self._hass.async_add_executor_job(
+                homeserver.requestStatus
             )
-            fetched_states.update(
-                await self._hass.async_add_executor_job(homeserver.GetConsumptionTotals)
-            )
+            if not live_data:
+                raise UpdateFailed(f"CLAGE live data unavailable for '{name}'")
+            cached.update(live_data)
 
-            data[homeserver_id] = fetched_states
+            if (
+                name not in self._last_setup
+                or now - self._last_setup[name] >= SETUP_UPDATE_INTERVAL
+            ):
+                self._last_setup[name] = now
+                setup_data = await self._hass.async_add_executor_job(
+                    homeserver.requestSetup
+                )
+                if setup_data:
+                    cached.update(setup_data)
+                else:
+                    _LOGGER.warning(
+                        "CLAGE setup data unavailable for '%s', keeping cached values",
+                        name,
+                    )
+
+            if (
+                name not in self._last_totals
+                or now - self._last_totals[name] >= TOTALS_UPDATE_INTERVAL
+            ):
+                self._last_totals[name] = now
+                totals = await self._hass.async_add_executor_job(
+                    homeserver.GetConsumptionTotals
+                )
+                if totals:
+                    cached.update(totals)
+                else:
+                    _LOGGER.warning(
+                        "CLAGE consumption data unavailable for '%s', keeping cached values",
+                        name,
+                    )
+
+            data[name] = dict(cached)
+
         return data
 
 

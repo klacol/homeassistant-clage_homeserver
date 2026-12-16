@@ -91,3 +91,9 @@ input_number:
     step: 1
     unit_of_measurement: °C
 ```
+
+# Development
+
+The integration is built on the [clage_homeserver](https://github.com/klacol/clage_homeserver) Python library.
+
+Integration tests use the official Home Assistant test package [pytest-homeassistant](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant).
