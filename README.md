@@ -89,8 +89,24 @@ input_number:
     max: 60
     initial: 45
     step: 1
-    unit_of_measurement: °C
+unit_of_measurement: °C
 ```
+
+# Upgrading
+
+Version 0.1.23 corrects several sensor values and units. Home Assistant does not
+rewrite existing long-term statistics, so older history may still contain values
+with the previous scale or unit. If needed, clear the statistics for the affected
+sensors in **Settings → Developer tools → Statistics**:
+
+- current flow rate
+- current power
+- maximum power (status and setup)
+- power utilization
+- flow limit (status and setup)
+- water tap count
+
+The total energy and total water consumption sensors are unchanged.
 
 # Development
 

@@ -432,10 +432,10 @@ _sensors = [
     # ),
     SensorDefinition(
         system_name="number_of_watertaps",
-        name="Anzahl Zapfungen",
-        definition="Gesamtanzahl aller Zapfungen seit Inbetriebnahme",
+        name="Verfügbare Zapfprotokolle",
+        definition="Anzahl der vom HomeServer gelieferten Zapfprotokolle",
         unit=None,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=None,
         device_class=None,
         entity_category=None,
     ),

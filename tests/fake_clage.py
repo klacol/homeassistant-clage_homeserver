@@ -1,0 +1,110 @@
+"""Fake CLAGE API client and sample data for integration tests."""
+
+from collections import Counter
+
+from custom_components.clage_homeserver.const import (
+    CONF_HEATER_ID,
+    CONF_HOMESERVER_ID,
+    CONF_HOMESERVER_IP_ADDRESS,
+    CONF_NAME,
+    CONF_PASSWORD,
+)
+
+STATUS = {
+    "homeserver_version": "1.4",
+    "homeserver_error": "OK",
+    "homeserver_time": "2026-12-16 20:00:00+00:00",
+    "homeserver_success": True,
+    "homeserver_cached": False,
+    "heater_id": "2016FFEE22",
+    "heater_busId": 1,
+    "heater_name": "",
+    "heater_connected": True,
+    "heater_signal": -47,
+    "heater_rssi": 0,
+    "heater_lqi": 0,
+    "heater_status_setpoint": 50.0,
+    "heater_status_tLimit": 55.0,
+    "heater_status_tIn": 15.0,
+    "heater_status_tOut": 45.0,
+    "heater_status_tP1": 0.0,
+    "heater_status_tP2": 0.0,
+    "heater_status_tP3": 0.0,
+    "heater_status_tP4": 0.0,
+    "heater_status_flow": 5.8,
+    "heater_status_flowMax": "AUTO",
+    "heater_status_valvePos": 34,
+    "heater_status_valveFlags": 0,
+    "heater_status_power": 15.4,
+    "heater_status_powerMax": 21.0,
+    "heater_status_power100": 75.0,
+    "heater_status_fillingLeft": 0,
+    "heater_status_flags": 1,
+    "heater_status_sysFlags": 8,
+    "heater_status_error": "OK",
+}
+
+SETUP = {
+    "heater_setup_swVersion": "1.0.6",
+    "heater_setup_serialDevice": "520343-005563",
+    "heater_setup_serialPowerUnit": "",
+    "heater_setup_flowMax": "AUTO",
+    "heater_setup_loadShedding": 0.0,
+    "heater_setup_scaldProtection": 0.0,
+    "heater_setup_sound": 1,
+    "heater_setup_fcpAddr": 0,
+    "heater_setup_powerCosts": 0.0,
+    "heater_setup_powerMax": 21.0,
+    "heater_setup_calValue": 2737.0,
+    "heater_setup_timerPowerOn": 48138.0,
+    "heater_setup_timerLifetime": 49189.0,
+    "heater_setup_timerStandby": 78.6,
+}
+
+TOTALS = {
+    "number_of_watertaps": 5,
+    "usage_time": 10.0,
+    "consumption_energy": 1.5,
+    "consumption_water": 20.0,
+}
+
+ENTRY_DATA = {
+    CONF_NAME: "test_homeserver",
+    CONF_HOMESERVER_IP_ADDRESS: "192.168.0.78",
+    CONF_HOMESERVER_ID: "F8F005DB0CD7",
+    CONF_HEATER_ID: "2016FFEE22",
+    CONF_PASSWORD: "smart",
+}
+
+
+class FakeClageHomeServer:
+    """Fake CLAGE client used by the integration tests."""
+
+    instances = []
+    status = STATUS
+    setup = SETUP
+    totals = TOTALS
+
+    def __init__(self, *args, **kwargs):
+        self.args = args
+        self.kwargs = kwargs
+        self.calls = Counter()
+        self.last_temperature = None
+        FakeClageHomeServer.instances.append(self)
+
+    def requestStatus(self):
+        self.calls["status"] += 1
+        return dict(self.status)
+
+    def requestSetup(self):
+        self.calls["setup"] += 1
+        return dict(self.setup)
+
+    def GetConsumptionTotals(self):
+        self.calls["totals"] += 1
+        return dict(self.totals)
+
+    def setTemperature(self, temperature):
+        self.calls["set_temperature"] += 1
+        self.last_temperature = temperature
+        return {}

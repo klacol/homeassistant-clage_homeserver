@@ -8,23 +8,23 @@
         "data": {
           "name": "Der Name des Homeservers",
           "ipAddress": "Die IP-Adresse des Homeservers im lokalen Netzwerk (z.B. 192.168.9.65).",
-          "homeserverId": "Die ID des Homeservers. Diese kann in der CLAGE Smart-Control APP abgerufen werden, unter 'Einstellung/Geräte/DSX Server/Server-ID.",
-          "heaterId": "Die ID des Durchlauferhitzers, der an den Homeserver angeschlossen oder in dem der Homeserver integriert ist. Diese kann in der CLAGE Smart-Control APP abgerufen werden, unter 'Einstellung/Geräte/DSX Touch/Gerätekennung.",
-          "password": "Das app Passwort des Homeservers. Defaultwert ist 'smart'"
+          "homeserverId": "Die ID des Homeservers. Diese kann in der CLAGE Smart-Control App abgerufen werden, unter 'Einstellung/Geräte/DSX Server/Server-ID'.",
+          "heaterId": "Die ID des Durchlauferhitzers, der an den Homeserver angeschlossen oder in dem der Homeserver integriert ist. Diese kann in der CLAGE Smart-Control App abgerufen werden, unter 'Einstellung/Geräte/DSX Touch/Gerätekennung'.",
+          "password": "Das App-Passwort des Homeservers. Standardwert ist 'smart'."
         }
       }
     },
     "abort": {
       "cannot_connect": "Verbindung fehlgeschlagen",
       "missing_configuration": "Die Komponente ist nicht konfiguriert. Bitte der Dokumentation folgen.",
-      "no_url_available": "Keine URL verfügbar. Informationen zu diesem Fehler findest du [im Hilfebereich]({docs_url}).",
+      "no_url_available": "Keine URL verfügbar.",
       "single_instance_allowed": "Bereits konfiguriert. Nur eine einzige Konfiguration möglich."
     },
     "error": {
       "already_configured": "Das Gerät ist bereits konfiguriert.",
       "could_not_connect": "Es konnte keine Verbindung zur CLAGE-API hergestellt werden.",
       "homeserver_not_active": "Der Homeserver ist nicht aktiv.",
-      "invalid_ip": "Die IP Adresse ist ungültig."
+      "invalid_ip": "Die IP-Adresse ist ungültig."
     }
   },
   "options": {
@@ -41,27 +41,25 @@
       }
     }
   },
-  "component": {
-    "clage_homeserver": {
-      "set_temperature": {
-        "name": "Setze Temperatur",
-        "description": "Setzt die Temperatur des Warmwassers, das den Durchlauferhitzer verlässt, z.B. zu den Duschen",
-        "fields": {
-          "homeserver_name": {
-            "name": "Homeserver Name",
-            "description": "Name des Homeservers",
-            "example": "durchlauferhitzer_keller"
-          },
-          "heater_id": {
-            "name": "Heater ID",
-            "description": "ID des zu aktualisierenden Servers",
-            "example": "2049DB0CD7"
-          },
-          "temperature": {
-            "name": "Temperatur",
-            "description": "Zu setzende Temperatur in °C (10-60)",
-            "example": "45"
-          }
+  "services": {
+    "set_temperature": {
+      "name": "Temperatur setzen",
+      "description": "Setzt die Solltemperatur des Warmwassers, das den Durchlauferhitzer verlässt, z.B. für die Dusche.",
+      "fields": {
+        "homeserver_name": {
+          "name": "Homeserver-Name",
+          "description": "Name des Homeservers",
+          "example": "durchlauferhitzer_keller"
+        },
+        "heater_id": {
+          "name": "Heater-ID",
+          "description": "ID des zu aktualisierenden Durchlauferhitzers",
+          "example": "2049DB0CD7"
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Zieltemperatur in °C (20-60)",
+          "example": "45"
         }
       }
     }

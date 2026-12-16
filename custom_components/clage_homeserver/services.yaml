@@ -1,6 +1,6 @@
 set_temperature:
-  name: "Set Temperature of Clage Heater"
-  description: Sets the temperature of the warm water, that is leaving the heater, e.g. to the showers
+  name: "Set temperature"
+  description: "Sets the target temperature of the hot water leaving the water heater, for example for the shower."
   fields:
     homeserver_name:
       name: "Homeserver name"
@@ -18,7 +18,7 @@ set_temperature:
         text:
     temperature:
       name: "Temperature"
-      description: "Target temperature in °C (10-60)"
+      description: "Target temperature in °C (20-60)"
       required: true
       example: 45
       selector:
@@ -27,4 +27,3 @@ set_temperature:
           max: 60
           step: 1
           unit_of_measurement: "°C"
-
