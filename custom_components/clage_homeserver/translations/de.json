@@ -62,6 +62,90 @@
           "example": "45"
         }
       }
+    },
+    "set_flow_limit": {
+      "name": "Durchflussgrenze setzen",
+      "description": "Setzt die Durchflussgrenze auf AUTO, ECO, Aus oder einen Wert in L/min.",
+      "fields": {
+        "homeserver_name": {
+          "name": "Homeserver-Name",
+          "description": "Name des Homeservers",
+          "example": "durchlauferhitzer_keller"
+        },
+        "heater_id": {
+          "name": "Heater-ID",
+          "description": "ID des zu aktualisierenden Durchlauferhitzers",
+          "example": "2049DB0CD7"
+        },
+        "value": {
+          "name": "Durchflussgrenze",
+          "description": "AUTO, ECO, Aus oder Wert in L/min (0-25)",
+          "example": "AUTO"
+        }
+      }
+    },
+    "set_temperature_limit": {
+      "name": "Temperaturlimit setzen",
+      "description": "Setzt die Verbrühschutztemperatur; 0 schaltet das Limit aus.",
+      "fields": {
+        "homeserver_name": {
+          "name": "Homeserver-Name",
+          "description": "Name des Homeservers",
+          "example": "durchlauferhitzer_keller"
+        },
+        "heater_id": {
+          "name": "Heater-ID",
+          "description": "ID des zu aktualisierenden Durchlauferhitzers",
+          "example": "2049DB0CD7"
+        },
+        "temperature": {
+          "name": "Temperaturlimit",
+          "description": "Temperatur in °C (0 = aus)",
+          "example": "55"
+        }
+      }
+    },
+    "set_load_shedding": {
+      "name": "Lastabwurf schalten",
+      "description": "Schaltet den Lastabwurf ein oder aus.",
+      "fields": {
+        "homeserver_name": {
+          "name": "Homeserver-Name",
+          "description": "Name des Homeservers",
+          "example": "durchlauferhitzer_keller"
+        },
+        "heater_id": {
+          "name": "Heater-ID",
+          "description": "ID des zu aktualisierenden Durchlauferhitzers",
+          "example": "2049DB0CD7"
+        },
+        "enabled": {
+          "name": "Aktiviert",
+          "description": "true = einschalten, false = ausschalten",
+          "example": "false"
+        }
+      }
+    },
+    "set_sound": {
+      "name": "Signalton schalten",
+      "description": "Schaltet den Signalton ein oder aus.",
+      "fields": {
+        "homeserver_name": {
+          "name": "Homeserver-Name",
+          "description": "Name des Homeservers",
+          "example": "durchlauferhitzer_keller"
+        },
+        "heater_id": {
+          "name": "Heater-ID",
+          "description": "ID des zu aktualisierenden Durchlauferhitzers",
+          "example": "2049DB0CD7"
+        },
+        "enabled": {
+          "name": "Aktiviert",
+          "description": "true = einschalten, false = ausschalten",
+          "example": "true"
+        }
+      }
     }
   }
 }

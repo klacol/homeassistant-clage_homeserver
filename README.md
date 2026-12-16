@@ -92,6 +92,28 @@ input_number:
 unit_of_measurement: °C
 ```
 
+# Additional Settings
+
+The integration provides additional actions for writable device settings. All of
+them require `homeserver_name` and `heater_id`, like `set_temperature`.
+
+- `clage_homeserver.set_flow_limit`: set `value` to `AUTO`, `ECO`, `Aus`, or a
+  numeric flow limit in L/min
+- `clage_homeserver.set_temperature_limit`: set `temperature` in °C;
+  `0` switches the limit off
+- `clage_homeserver.set_load_shedding`: set `enabled` to `true` or `false`
+- `clage_homeserver.set_sound`: set `enabled` to `true` or `false`
+
+Example:
+
+```yaml
+service: clage_homeserver.set_flow_limit
+data:
+  homeserver_name: dsx_server_keller
+  heater_id: "2016FFEE22"
+  value: "6.5"
+```
+
 # Upgrading
 
 Version 0.1.23 corrects several sensor values and units. Home Assistant does not

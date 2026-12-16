@@ -88,8 +88,17 @@ class FakeClageHomeServer:
     def __init__(self, *args, **kwargs):
         self.args = args
         self.kwargs = kwargs
+        self.ipAddress = kwargs.get("ipAddress", args[0] if len(args) > 0 else None)
+        self.homeserverId = kwargs.get(
+            "homeserverId", args[1] if len(args) > 1 else None
+        )
+        self.heaterId = kwargs.get("heaterId", args[2] if len(args) > 2 else None)
         self.calls = Counter()
         self.last_temperature = None
+        self.last_flow_limit = None
+        self.last_temperature_limit = None
+        self.last_load_shedding = None
+        self.last_sound = None
         FakeClageHomeServer.instances.append(self)
 
     def requestStatus(self):
@@ -107,4 +116,24 @@ class FakeClageHomeServer:
     def setTemperature(self, temperature):
         self.calls["set_temperature"] += 1
         self.last_temperature = temperature
+        return {}
+
+    def setFlowMax(self, value):
+        self.calls["set_flow_limit"] += 1
+        self.last_flow_limit = value
+        return {}
+
+    def setScaldProtection(self, temperature):
+        self.calls["set_temperature_limit"] += 1
+        self.last_temperature_limit = temperature
+        return {}
+
+    def setLoadShedding(self, enabled):
+        self.calls["set_load_shedding"] += 1
+        self.last_load_shedding = enabled
+        return {}
+
+    def setSound(self, enabled):
+        self.calls["set_sound"] += 1
+        self.last_sound = enabled
         return {}

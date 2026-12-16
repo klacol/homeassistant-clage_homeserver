@@ -31,10 +31,17 @@ def test_translations_have_same_keys():
 
 def test_translations_are_complete():
     """Test that service translations exist and no docs_url placeholder remains."""
+    services = {
+        "set_temperature",
+        "set_flow_limit",
+        "set_temperature_limit",
+        "set_load_shedding",
+        "set_sound",
+    }
     for language in ("de", "en"):
         path = TRANSLATION_DIR / f"{language}.json"
         text = path.read_text(encoding="utf-8")
         data = json.loads(text)
 
         assert "{docs_url}" not in text
-        assert "set_temperature" in data["services"]
+        assert services <= set(data["services"])

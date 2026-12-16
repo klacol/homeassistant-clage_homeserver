@@ -27,3 +27,111 @@ set_temperature:
           max: 60
           step: 1
           unit_of_measurement: "°C"
+
+set_flow_limit:
+  name: "Set flow limit"
+  description: "Sets the flow limit to AUTO, ECO, Aus, or a numeric value in L/min."
+  fields:
+    homeserver_name:
+      name: "Homeserver name"
+      description: "The name you gave the homeserver during setup (slugified) or the Homeserver ID"
+      required: true
+      example: "F8F005DB0CD7"
+      selector:
+        text:
+    heater_id:
+      name: "Heater ID"
+      description: "The device ID of the heater"
+      required: true
+      example: "2049DB0CD7"
+      selector:
+        text:
+    value:
+      name: "Flow limit"
+      description: "AUTO, ECO, Aus, or a flow limit in L/min (0-25)"
+      required: true
+      example: "AUTO"
+      selector:
+        text:
+
+set_temperature_limit:
+  name: "Set temperature limit"
+  description: "Sets the scald protection temperature limit; 0 switches the limit off."
+  fields:
+    homeserver_name:
+      name: "Homeserver name"
+      description: "The name you gave the homeserver during setup (slugified) or the Homeserver ID"
+      required: true
+      example: "F8F005DB0CD7"
+      selector:
+        text:
+    heater_id:
+      name: "Heater ID"
+      description: "The device ID of the heater"
+      required: true
+      example: "2049DB0CD7"
+      selector:
+        text:
+    temperature:
+      name: "Temperature limit"
+      description: "Temperature limit in °C (0 = off)"
+      required: true
+      example: 55
+      selector:
+        number:
+          min: 0
+          max: 60
+          step: 1
+          unit_of_measurement: "°C"
+
+set_load_shedding:
+  name: "Set load shedding"
+  description: "Enables or disables load shedding."
+  fields:
+    homeserver_name:
+      name: "Homeserver name"
+      description: "The name you gave the homeserver during setup (slugified) or the Homeserver ID"
+      required: true
+      example: "F8F005DB0CD7"
+      selector:
+        text:
+    heater_id:
+      name: "Heater ID"
+      description: "The device ID of the heater"
+      required: true
+      example: "2049DB0CD7"
+      selector:
+        text:
+    enabled:
+      name: "Enabled"
+      description: "true enables load shedding, false disables it"
+      required: true
+      example: false
+      selector:
+        boolean:
+
+set_sound:
+  name: "Set sound"
+  description: "Enables or disables the audible signal."
+  fields:
+    homeserver_name:
+      name: "Homeserver name"
+      description: "The name you gave the homeserver during setup (slugified) or the Homeserver ID"
+      required: true
+      example: "F8F005DB0CD7"
+      selector:
+        text:
+    heater_id:
+      name: "Heater ID"
+      description: "The device ID of the heater"
+      required: true
+      example: "2049DB0CD7"
+      selector:
+        text:
+    enabled:
+      name: "Enabled"
+      description: "true enables the audible signal, false disables it"
+      required: true
+      example: true
+      selector:
+        boolean:

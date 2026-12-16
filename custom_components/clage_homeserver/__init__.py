@@ -30,6 +30,17 @@ _LOGGER = logging.getLogger(__name__)
 SERVICE_HOMESERVE_NAME_ATTRIBUTE = "homeserver_name"
 SERVICE_HEATER_ID_ATTRIBUTE = "heater_id"
 SERVICE_HEATER_TEMPERATURE = "temperature"
+SERVICE_VALUE_ATTRIBUTE = "value"
+SERVICE_ENABLED_ATTRIBUTE = "enabled"
+
+
+def _coerce_bool(value):
+    """Convert a service value to a boolean."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes", "on")
+    return bool(value)
 
 MIN_UPDATE_INTERVAL = timedelta(seconds=5)
 DEFAULT_UPDATE_INTERVAL = timedelta(seconds=5)
@@ -260,72 +271,115 @@ async def async_setup(hass: core.HomeAssistant, config: dict) -> bool:
 
     await coordinator.async_refresh()
 
+    def _find_homeserver(call):
+        """Find the homeserver targeted by a service call."""
+        homeserver_name_input = call.data.get(SERVICE_HOMESERVE_NAME_ATTRIBUTE, "")
+        heater_id_input = call.data.get(SERVICE_HEATER_ID_ATTRIBUTE, "")
+        homeservers = hass.data[DOMAIN]["api"]
+        homeserver = homeservers.get(homeserver_name_input) or homeservers.get(
+            homeserver_name_input.lower()
+        )
+        if homeserver is None:
+            for api in homeservers.values():
+                if (
+                    api.homeserverId == homeserver_name_input
+                    or api.heaterId == heater_id_input
+                ):
+                    homeserver = api
+                    break
+        return homeserver, homeserver_name_input, heater_id_input
+
+    async def _call_setter(call, method_name, value):
+        """Call a library setter and refresh the coordinator."""
+        homeserver, homeserver_name_input, heater_id_input = _find_homeserver(call)
+        if homeserver is None:
+            _LOGGER.error(
+                "Homeserver '%s' / Heater '%s' not found! Available names: %s",
+                homeserver_name_input,
+                heater_id_input,
+                list(hass.data[DOMAIN]["api"].keys()),
+            )
+            return
+        try:
+            await hass.async_add_executor_job(getattr(homeserver, method_name), value)
+        except Exception as ex:
+            _LOGGER.error("Error calling %s: %s", method_name, ex)
+        await hass.data[DOMAIN]["coordinator"].async_refresh()
+
     async def async_handle_set_temperature(call):
         """Handle the service call to set the temperature of the heater."""
         _LOGGER.info("set_temperature service called with data: %s", dict(call.data))
-        homeserver_name_input = call.data.get(SERVICE_HOMESERVE_NAME_ATTRIBUTE, "")
-        heater_id_input = call.data.get(SERVICE_HEATER_ID_ATTRIBUTE, "")
         temperature_input = call.data.get(SERVICE_HEATER_TEMPERATURE, "")
         temperature = 0
         if isinstance(temperature_input, str):
             if temperature_input.isnumeric():
                 temperature = int(temperature_input)
             elif valid_entity_id(temperature_input):
-                temperature = int(hass.states.get(temperature_input).state)
+                state = hass.states.get(temperature_input)
+                if state is None:
+                    _LOGGER.error("No state found for '%s'", temperature_input)
+                    return
+                temperature = int(state.state)
             else:
                 _LOGGER.error(
                     "No valid value for '%s': %s",
                     SERVICE_HEATER_TEMPERATURE,
-                    temperature,
+                    temperature_input,
                 )
                 return
         else:
             temperature = temperature_input
 
         temperature = min(max(temperature, 20), 60)
+        await _call_setter(call, "setTemperature", temperature)
 
-        if (len(heater_id_input) > 0) and len(heater_id_input) > 0:
-            _LOGGER.debug(
-                "Set temperature (setpoint) for homerserver/heater %s/%s to %s °C",
-                homeserver_name_input,
-                heater_id_input,
-                temperature,
+    async def async_handle_set_flow_limit(call):
+        """Handle the service call to set the flow limit."""
+        value = call.data.get(SERVICE_VALUE_ATTRIBUTE)
+        if value is None:
+            _LOGGER.error("Missing '%s' for set_flow_limit", SERVICE_VALUE_ATTRIBUTE)
+            return
+        await _call_setter(call, "setFlowMax", value)
+
+    async def async_handle_set_temperature_limit(call):
+        """Handle the service call to set the temperature limit."""
+        value = call.data.get(SERVICE_HEATER_TEMPERATURE)
+        if value is None:
+            _LOGGER.error(
+                "Missing '%s' for set_temperature_limit", SERVICE_HEATER_TEMPERATURE
             )
+            return
+        await _call_setter(call, "setScaldProtection", value)
 
-            try:
-                homeservers = hass.data[DOMAIN]["api"]
-                _LOGGER.info("Available homeservers in API dict: %s", list(homeservers.keys()))
-                homeserver = homeservers.get(homeserver_name_input) or homeservers.get(homeserver_name_input.lower())
-                if homeserver is None:
-                    _LOGGER.info("Name '%s' not found, searching by homeserverId/heaterId...", homeserver_name_input)
-                    # Fallback: search by homeserverId or heaterId
-                    for api in homeservers.values():
-                        _LOGGER.info("Checking API entry: homeserverId='%s', heaterId='%s'", api.homeserverId, api.heaterId)
-                        if api.homeserverId == homeserver_name_input or api.heaterId == heater_id_input:
-                            homeserver = api
-                            break
-                if homeserver is None:
-                    _LOGGER.error(
-                        "Homeserver '%s' / Heater '%s' not found! Available names: %s",
-                        homeserver_name_input,
-                        heater_id_input,
-                        list(homeservers.keys()),
-                    )
-                    return
-                _LOGGER.info("Found homeserver, calling setTemperature(%s)", temperature)
-                await hass.async_add_executor_job(
-                    homeserver.setTemperature,
-                    temperature,
-                )
-                _LOGGER.info("setTemperature completed successfully")
-            except Exception as ex:
-                _LOGGER.error("Error setting temperature: %s", ex)
+    async def async_handle_set_load_shedding(call):
+        """Handle the service call to enable or disable load shedding."""
+        value = call.data.get(SERVICE_ENABLED_ATTRIBUTE)
+        if value is None:
+            _LOGGER.error(
+                "Missing '%s' for set_load_shedding", SERVICE_ENABLED_ATTRIBUTE
+            )
+            return
+        await _call_setter(call, "setLoadShedding", _coerce_bool(value))
 
-        await hass.data[DOMAIN]["coordinator"].async_refresh()
+    async def async_handle_set_sound(call):
+        """Handle the service call to enable or disable the sound."""
+        value = call.data.get(SERVICE_ENABLED_ATTRIBUTE)
+        if value is None:
+            _LOGGER.error("Missing '%s' for set_sound", SERVICE_ENABLED_ATTRIBUTE)
+            return
+        await _call_setter(call, "setSound", _coerce_bool(value))
 
     hass.services.async_register(
         DOMAIN, "set_temperature", async_handle_set_temperature
     )
+    hass.services.async_register(DOMAIN, "set_flow_limit", async_handle_set_flow_limit)
+    hass.services.async_register(
+        DOMAIN, "set_temperature_limit", async_handle_set_temperature_limit
+    )
+    hass.services.async_register(
+        DOMAIN, "set_load_shedding", async_handle_set_load_shedding
+    )
+    hass.services.async_register(DOMAIN, "set_sound", async_handle_set_sound)
 
     hass.async_create_task(
         async_load_platform(
