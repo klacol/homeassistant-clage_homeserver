@@ -503,7 +503,7 @@ async def async_setup_entry(
     _LOGGER.debug("Setup sensors")
     _config = config_entry.as_dict()["data"]
 
-    homeserver_name = _config[CONF_NAME]
+    homeserver_name = _config.get(CONF_NAME, config_entry.title)
 
     _LOGGER.debug("homeserver name: %s", homeserver_name)
     async_add_entities(

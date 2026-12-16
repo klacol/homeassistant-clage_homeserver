@@ -87,7 +87,7 @@ async def async_setup_entry(hass, config):
 
     _LOGGER.info("Async_Setup_entry for clage_homeserver component")
 
-    name = config.data[CONF_NAME]
+    name = config.data.get(CONF_NAME) or config.title
     clage_homeserver = ClageHomeServer(
         config.data[CONF_HOMESERVER_IP_ADDRESS],
         config.data[CONF_HOMESERVER_ID],
@@ -122,10 +122,11 @@ async def update_listener(hass, entry):
 async def async_unload_entry(hass, entry):
     """Unload the integration clage_homeserver from HOME ASSISTANT"""
 
-    _LOGGER.info("Unloading homeserver %s", entry.data[CONF_NAME])
+    name = entry.data.get(CONF_NAME) or entry.title
+    _LOGGER.info("Unloading homeserver %s", name)
     unload_ok = await hass.config_entries.async_unload_platforms(entry, ["sensor"])
     if unload_ok:
-        hass.data[DOMAIN]["api"].pop(entry.data[CONF_NAME])
+        hass.data[DOMAIN]["api"].pop(name, None)
     return unload_ok
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
@@ -134,8 +135,13 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     version = config_entry.version
 
     if version == 1:
-        data[CONF_PASSWORD] = "smart"
+        data.setdefault(CONF_PASSWORD, "smart")
         version = 2
+
+    if version == 2:
+        if CONF_NAME not in data:
+            data[CONF_NAME] = config_entry.title
+        version = 3
 
     hass.config_entries.async_update_entry(config_entry, data=data, version=version)
     

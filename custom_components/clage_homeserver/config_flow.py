@@ -38,7 +38,7 @@ def clage_homeserver_entries(hass: HomeAssistant):
 class Clage_HomeserverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Config flow for clage_homeserver setup."""
 
-    VERSION = 2
+    VERSION = 3
 
     def __init__(self) -> None:
         """Initialize the config flow."""
