@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "CLAGE Homeserver Setup",
-        "description": "If you need help with the configuration have a look at the [documentation]({docs_url}).",
+        "description": "Configure the connection to the CLAGE Homeserver.",
         "data": {
           "name": "The name of the Homeserver in Home Assistant.",
           "ipAddress": "The IP-Address of the Homeserver in the local network (eg. 192.168.9.65).",

@@ -1,7 +1,5 @@
 """Constants for the clage_homeserver integration."""
 
-from typing import Literal
-
 DOMAIN = "clage_homeserver"
 
 PLATFORMS = ["sensor"]

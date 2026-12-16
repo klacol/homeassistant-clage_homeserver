@@ -1,16 +1,13 @@
 """Module for management the configuration while the setup of the integration"""
 from __future__ import annotations
 import logging
-from datetime import timedelta
 
 from typing import Any
 
-from requests.exceptions import ConnectTimeout, HTTPError
 import clage_homeserver
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.const import CONF_API_KEY, CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.util import slugify
@@ -25,10 +22,6 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
-
-
-DEFAULT_UPDATE_INTERVAL = timedelta(seconds=20)
-MIN_UPDATE_INTERVAL = timedelta(seconds=10)
 
 
 @callback
@@ -55,23 +48,11 @@ class Clage_HomeserverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @callback
     def async_get_options_flow(config_entry):
         """Get the options flow for this handler."""
-        return ClageHomeserverOptionsFlowHandler(config_entry)
+        return ClageHomeserverOptionsFlowHandler()
 
     def _ip_address_in_configuration_exists(self, ip_address: str) -> bool:
         """Return True if ip_address exists in configuration."""
         return ip_address in clage_homeserver_entries(self.hass)
-
-    def _homeserver_id_in_configuration_exists(self, homeserver_id: str) -> bool:
-        """Return True if homeserver_id exists in configuration."""
-        return homeserver_id in clage_homeserver_entries(self.hass)
-
-    def _heater_id_in_configuration_exists(self, heater_id: str) -> bool:
-        """Return True if heater_id exists in configuration."""
-        return heater_id in clage_homeserver_entries(self.hass)
-
-    def _password_in_configuration_exists(self, password: str) -> bool:
-        """Return True if password exists in configuration."""
-        return password in clage_homeserver_entries(self.hass)
 
     def _check_ip_address(
         self, ip_address: str, homeserver_id: str, heater_id: str, password: str,
@@ -80,16 +61,12 @@ class Clage_HomeserverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         api = clage_homeserver.ClageHomeServer(
             ipAddress=ip_address, homeserverId=homeserver_id, heaterId=heater_id, password=password
         )
-        try:
-            response = api.requestStatus()
-            if response["homeserver_success"] != True:
-                self._errors[CONF_HOMESERVER_IP_ADDRESS] = "homeserver_not_active"
-                return False
-        except (ConnectTimeout, HTTPError):
+        response = api.requestStatus()
+        if not response:
             self._errors[CONF_HOMESERVER_IP_ADDRESS] = "could_not_connect"
             return False
-        except KeyError:
-            self._errors[CONF_HOMESERVER_IP_ADDRESS] = "invalid_ip"
+        if response.get("homeserver_success") is not True:
+            self._errors[CONF_HOMESERVER_IP_ADDRESS] = "homeserver_not_active"
             return False
         return True
 
@@ -159,10 +136,6 @@ class Clage_HomeserverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 class ClageHomeserverOptionsFlowHandler(config_entries.OptionsFlow):
     """Handle options flow for CLAGE Homeserver."""
 
-    def __init__(self, config_entry) -> None:
-        """Initialize options flow."""
-        self._config_entry = config_entry
-
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
@@ -171,11 +144,10 @@ class ClageHomeserverOptionsFlowHandler(config_entries.OptionsFlow):
 
         if user_input is not None:
             # Update the config entry data with new values
-            new_data = {**self._config_entry.data, **user_input}
+            new_data = {**self.config_entry.data, **user_input}
             self.hass.config_entries.async_update_entry(
-                self._config_entry, data=new_data
+                self.config_entry, data=new_data
             )
-            await self.hass.config_entries.async_reload(self._config_entry.entry_id)
             return self.async_create_entry(title="", data={})
 
         return self.async_show_form(
@@ -184,19 +156,19 @@ class ClageHomeserverOptionsFlowHandler(config_entries.OptionsFlow):
                 {
                     vol.Required(
                         CONF_HOMESERVER_IP_ADDRESS,
-                        default=self._config_entry.data.get(CONF_HOMESERVER_IP_ADDRESS, ""),
+                        default=self.config_entry.data.get(CONF_HOMESERVER_IP_ADDRESS, ""),
                     ): str,
                     vol.Required(
                         CONF_HOMESERVER_ID,
-                        default=self._config_entry.data.get(CONF_HOMESERVER_ID, ""),
+                        default=self.config_entry.data.get(CONF_HOMESERVER_ID, ""),
                     ): str,
                     vol.Required(
                         CONF_HEATER_ID,
-                        default=self._config_entry.data.get(CONF_HEATER_ID, ""),
+                        default=self.config_entry.data.get(CONF_HEATER_ID, ""),
                     ): str,
                     vol.Required(
                         CONF_PASSWORD,
-                        default=self._config_entry.data.get(CONF_PASSWORD, ""),
+                        default=self.config_entry.data.get(CONF_PASSWORD, ""),
                     ): str,
                 }
             ),

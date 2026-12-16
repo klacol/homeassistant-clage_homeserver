@@ -5,12 +5,12 @@ import logging
 from datetime import timedelta
 from time import monotonic
 import homeassistant.helpers.config_validation as cv
-from homeassistant.const import CONF_HOST, CONF_SCAN_INTERVAL
-from homeassistant.core import valid_entity_id
+from homeassistant.const import CONF_SCAN_INTERVAL
+from homeassistant.core import HomeAssistant, valid_entity_id
+from homeassistant.config_entries import ConfigEntry
 from homeassistant import core
 from homeassistant.helpers.discovery import async_load_platform
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from homeassistant.helpers import device_registry as dr
 
 from .const import (
     DOMAIN,
@@ -75,7 +75,6 @@ async def async_setup_entry(hass, config):
     """Setup the integration in HOME ASSISTANT (Read and apply the configuration)"""
 
     _LOGGER.info("Async_Setup_entry for clage_homeserver component")
-    _LOGGER.debug(repr(config.data))
 
     name = config.data[CONF_NAME]
     clage_homeserver = ClageHomeServer(
@@ -124,7 +123,7 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     version = config_entry.version
 
     if version == 1:
-        data["CONF_PASSWORD"] = "smart"
+        data[CONF_PASSWORD] = "smart"
         version = 2
 
     hass.config_entries.async_update_entry(config_entry, data=data, version=version)
@@ -234,7 +233,7 @@ async def async_setup(hass: core.HomeAssistant, config: dict) -> bool:
             ip_address = homeserver[0][CONF_HOMESERVER_IP_ADDRESS]
             homeserver_id = homeserver[0][CONF_HOMESERVER_ID]
             heater_id = homeserver[0][CONF_HEATER_ID]
-            password = homeserver[0][PASSWORD]
+            password = homeserver[0][CONF_PASSWORD]
             _LOGGER.info(
                 "Setup: ip_address: '%s', homeserver_id: '%s', heater_id: '%s'",
                 ip_address,

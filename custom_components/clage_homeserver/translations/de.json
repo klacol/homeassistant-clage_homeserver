@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "CLAGE Homeserver Setup",
-        "description": "Wenn Du Hilfe bei der Konfiguration brauchst, siehe die [Dokumentation]({docs_url}).",
+        "description": "Konfiguriere die Verbindung zum CLAGE Homeserver.",
         "data": {
           "name": "Der Name des Homeservers",
           "ipAddress": "Die IP-Adresse des Homeservers im lokalen Netzwerk (z.B. 192.168.9.65).",
