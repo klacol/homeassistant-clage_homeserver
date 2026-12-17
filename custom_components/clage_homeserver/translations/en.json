@@ -10,7 +10,9 @@
           "ipAddress": "The IP-Address of the Homeserver in the local network (eg. 192.168.9.65).",
           "homeserverId": "The ID of the home server. This can be retrieved in the CLAGE Smart-Control App, under 'Settings/Devices/DSX Server/Server ID'.",
           "heaterId": "The ID of the instantaneous water heater that is connected to the Homeserver or in which the Homeserver is integrated. This can be retrieved in the CLAGE Smart-Control App, under 'Settings/Devices/DSX Touch/Device ID'.",
-          "password": "The app password of the Homeserver. Default value is 'smart'."
+          "password": "The app password of the Homeserver. Default value is 'smart'.",
+          "writeUsername": "Username of the installation account (optional, e.g. 'appadmin'). Used for write operations only if the normal user is rejected.",
+          "writePassword": "Password of the installation account (optional)."
         }
       }
     },
@@ -24,7 +26,8 @@
       "already_configured": "The device has already been configured.",
       "could_not_connect": "Could not connect to the CLAGE API.",
       "homeserver_not_active": "The Homeserver is not active.",
-      "invalid_ip": "The IP address is not valid."
+      "invalid_ip": "The IP address is not valid.",
+      "write_credentials_incomplete": "The installation account username and password must be provided together."
     }
   },
   "options": {
@@ -36,9 +39,14 @@
           "ipAddress": "IP address of the Homeserver.",
           "homeserverId": "Homeserver ID.",
           "heaterId": "Heater ID.",
-          "password": "App password."
+          "password": "App password.",
+          "writeUsername": "Username of the installation account (optional, e.g. 'appadmin'). Used for write operations only if the normal user is rejected.",
+          "writePassword": "Password of the installation account (optional)."
         }
       }
+    },
+    "error": {
+      "write_credentials_incomplete": "The installation account username and password must be provided together."
     }
   },
   "services": {

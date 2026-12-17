@@ -10,6 +10,8 @@ from custom_components.clage_homeserver.const import (
     CONF_HOMESERVER_IP_ADDRESS,
     CONF_NAME,
     CONF_PASSWORD,
+    CONF_WRITE_USERNAME,
+    CONF_WRITE_PASSWORD,
     DOMAIN,
 )
 
@@ -50,6 +52,42 @@ async def test_user_flow_rejects_duplicate_ip(hass, mock_clage):
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {
         CONF_HOMESERVER_IP_ADDRESS: "already_configured"
+    }
+
+
+async def test_user_flow_creates_entry_with_write_credentials(hass, mock_clage):
+    """Test that optional write credentials are stored in the entry."""
+    result = await _start_user_flow(hass)
+    user_input = {
+        **ENTRY_DATA,
+        CONF_WRITE_USERNAME: "appadmin",
+        CONF_WRITE_PASSWORD: "admin-password",
+    }
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input=user_input
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_WRITE_USERNAME] == "appadmin"
+    assert result["data"][CONF_WRITE_PASSWORD] == "admin-password"
+
+
+async def test_user_flow_rejects_incomplete_write_credentials(hass, mock_clage):
+    """Test that a write username without a password is rejected."""
+    result = await _start_user_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            **ENTRY_DATA,
+            CONF_WRITE_USERNAME: "appadmin",
+            CONF_WRITE_PASSWORD: "",
+        },
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {
+        CONF_WRITE_USERNAME: "write_credentials_incomplete"
     }
 
 
@@ -97,6 +135,8 @@ async def test_options_flow_updates_entry(hass, mock_clage):
         CONF_HOMESERVER_ID: "F8F005DB0CD8",
         CONF_HEATER_ID: "2016FFEE23",
         CONF_PASSWORD: "secret",
+        CONF_WRITE_USERNAME: "appadmin",
+        CONF_WRITE_PASSWORD: "admin-password",
     }
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input=new_data
@@ -108,3 +148,31 @@ async def test_options_flow_updates_entry(hass, mock_clage):
     assert entry.data[CONF_HOMESERVER_ID] == "F8F005DB0CD8"
     assert entry.data[CONF_HEATER_ID] == "2016FFEE23"
     assert entry.data[CONF_PASSWORD] == "secret"
+    assert entry.data[CONF_WRITE_USERNAME] == "appadmin"
+    assert entry.data[CONF_WRITE_PASSWORD] == "admin-password"
+
+
+async def test_options_flow_rejects_incomplete_write_credentials(
+    hass, mock_clage
+):
+    """Test that the options flow validates the write credential pair."""
+    entry = MockConfigEntry(domain=DOMAIN, data=dict(ENTRY_DATA))
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_HOMESERVER_IP_ADDRESS: ENTRY_DATA[CONF_HOMESERVER_IP_ADDRESS],
+            CONF_HOMESERVER_ID: ENTRY_DATA[CONF_HOMESERVER_ID],
+            CONF_HEATER_ID: ENTRY_DATA[CONF_HEATER_ID],
+            CONF_PASSWORD: ENTRY_DATA[CONF_PASSWORD],
+            CONF_WRITE_USERNAME: "appadmin",
+            CONF_WRITE_PASSWORD: "",
+        },
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {
+        CONF_WRITE_USERNAME: "write_credentials_incomplete"
+    }

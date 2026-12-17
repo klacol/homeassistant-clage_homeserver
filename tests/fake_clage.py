@@ -8,6 +8,8 @@ from custom_components.clage_homeserver.const import (
     CONF_HOMESERVER_IP_ADDRESS,
     CONF_NAME,
     CONF_PASSWORD,
+    CONF_WRITE_USERNAME,
+    CONF_WRITE_PASSWORD,
 )
 
 STATUS = {
@@ -59,6 +61,9 @@ SETUP = {
     "heater_setup_timerPowerOn": 48138.0,
     "heater_setup_timerLifetime": 49189.0,
     "heater_setup_timerStandby": 78.6,
+    "heater_setup_totalPowerConsumption": 323.76,
+    "heater_setup_totalWaterConsumption": 23329.0,
+    "heater_setup_totalTappings": 14450,
 }
 
 TOTALS = {
@@ -74,6 +79,8 @@ ENTRY_DATA = {
     CONF_HOMESERVER_ID: "F8F005DB0CD7",
     CONF_HEATER_ID: "2016FFEE22",
     CONF_PASSWORD: "smart",
+    CONF_WRITE_USERNAME: "",
+    CONF_WRITE_PASSWORD: "",
 }
 
 
@@ -93,6 +100,12 @@ class FakeClageHomeServer:
             "homeserverId", args[1] if len(args) > 1 else None
         )
         self.heaterId = kwargs.get("heaterId", args[2] if len(args) > 2 else None)
+        self.writeUsername = kwargs.get(
+            "writeUsername", args[4] if len(args) > 4 else None
+        )
+        self.writePassword = kwargs.get(
+            "writePassword", args[5] if len(args) > 5 else None
+        )
         self.calls = Counter()
         self.last_temperature = None
         self.last_flow_limit = None
@@ -116,24 +129,24 @@ class FakeClageHomeServer:
     def setTemperature(self, temperature):
         self.calls["set_temperature"] += 1
         self.last_temperature = temperature
-        return {}
+        return dict(self.status)
 
     def setFlowMax(self, value):
         self.calls["set_flow_limit"] += 1
         self.last_flow_limit = value
-        return {}
+        return dict(self.setup)
 
     def setScaldProtection(self, temperature):
         self.calls["set_temperature_limit"] += 1
         self.last_temperature_limit = temperature
-        return {}
+        return dict(self.setup)
 
     def setLoadShedding(self, enabled):
         self.calls["set_load_shedding"] += 1
         self.last_load_shedding = enabled
-        return {}
+        return dict(self.setup)
 
     def setSound(self, enabled):
         self.calls["set_sound"] += 1
         self.last_sound = enabled
-        return {}
+        return dict(self.setup)

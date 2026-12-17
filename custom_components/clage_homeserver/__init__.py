@@ -9,6 +9,7 @@ from homeassistant.const import CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.config_entries import ConfigEntry
 from homeassistant import core
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.discovery import async_load_platform
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -20,6 +21,8 @@ from .const import (
     CONF_HOMESERVER_ID,
     CONF_HEATER_ID,
     CONF_PASSWORD,
+    CONF_WRITE_USERNAME,
+    CONF_WRITE_PASSWORD,
     HOMESERVER_API,
 )
 
@@ -67,6 +70,8 @@ CONFIG_SCHEMA = vol.Schema(
                                     ),
                                     vol.Required(CONF_HEATER_ID): vol.All(cv.string),
                                     vol.Required(CONF_PASSWORD): vol.All(cv.string),
+                                    vol.Optional(CONF_WRITE_USERNAME, default=""): vol.All(cv.string),
+                                    vol.Optional(CONF_WRITE_PASSWORD, default=""): vol.All(cv.string),
                                 }
                             )
                         ],
@@ -92,7 +97,9 @@ async def async_setup_entry(hass, config):
         config.data[CONF_HOMESERVER_IP_ADDRESS],
         config.data[CONF_HOMESERVER_ID],
         config.data[CONF_HEATER_ID],
-        config.data[CONF_PASSWORD]
+        config.data[CONF_PASSWORD],
+        writeUsername=config.data.get(CONF_WRITE_USERNAME) or None,
+        writePassword=config.data.get(CONF_WRITE_PASSWORD) or None,
     )
     hass.data[DOMAIN]["api"][name] = clage_homeserver
 
@@ -175,6 +182,13 @@ class HomeserverStateFetcher:
         self._last_totals.pop(name, None)
         self._instances[name] = homeserver
 
+    def invalidate_setup(self, name=None):
+        """Force the next fetch to request setup data again."""
+        if name is None:
+            self._last_setup.clear()
+        else:
+            self._last_setup.pop(name, None)
+
     async def fetch_states(self):
         """Fetch the states from all configured homeservers."""
         homeservers = self._hass.data[DOMAIN]["api"]
@@ -251,18 +265,28 @@ async def async_setup(hass: core.HomeAssistant, config: dict) -> bool:
             homeserver_id = homeserver[0][CONF_HOMESERVER_ID]
             heater_id = homeserver[0][CONF_HEATER_ID]
             password = homeserver[0][CONF_PASSWORD]
+            write_username = homeserver[0].get(CONF_WRITE_USERNAME, "")
+            write_password = homeserver[0].get(CONF_WRITE_PASSWORD, "")
             _LOGGER.info(
                 "Setup: ip_address: '%s', homeserver_id: '%s', heater_id: '%s'",
                 ip_address,
                 homeserver_id,
                 heater_id,
             )
-            clage_home_server = ClageHomeServer(ip_address, homeserver_id, heater_id, password)
+            clage_home_server = ClageHomeServer(
+                ip_address,
+                homeserver_id,
+                heater_id,
+                password,
+                writeUsername=write_username or None,
+                writePassword=write_password or None,
+            )
             homeserver_api[homeserver_name] = clage_home_server
 
     hass.data[DOMAIN]["api"] = homeserver_api
 
     homeserver_state_fetcher = HomeserverStateFetcher(hass)
+    hass.data[DOMAIN]["fetcher"] = homeserver_state_fetcher
 
     coordinator = DataUpdateCoordinator(
         hass,
@@ -282,34 +306,50 @@ async def async_setup(hass: core.HomeAssistant, config: dict) -> bool:
         homeserver_name_input = call.data.get(SERVICE_HOMESERVE_NAME_ATTRIBUTE, "")
         heater_id_input = call.data.get(SERVICE_HEATER_ID_ATTRIBUTE, "")
         homeservers = hass.data[DOMAIN]["api"]
-        homeserver = homeservers.get(homeserver_name_input) or homeservers.get(
-            homeserver_name_input.lower()
-        )
-        if homeserver is None:
-            for api in homeservers.values():
-                if (
-                    api.homeserverId == homeserver_name_input
-                    or api.heaterId == heater_id_input
-                ):
-                    homeserver = api
-                    break
-        return homeserver, homeserver_name_input, heater_id_input
+        if homeserver_name_input in homeservers:
+            return (
+                homeservers[homeserver_name_input],
+                homeserver_name_input,
+                homeserver_name_input,
+                heater_id_input,
+            )
+        lowered_name = homeserver_name_input.lower()
+        if lowered_name in homeservers:
+            return (
+                homeservers[lowered_name],
+                lowered_name,
+                homeserver_name_input,
+                heater_id_input,
+            )
+        for name, api in homeservers.items():
+            if (
+                api.homeserverId == homeserver_name_input
+                or api.heaterId == heater_id_input
+            ):
+                return api, name, homeserver_name_input, heater_id_input
+        return None, None, homeserver_name_input, heater_id_input
 
     async def _call_setter(call, method_name, value):
         """Call a library setter and refresh the coordinator."""
-        homeserver, homeserver_name_input, heater_id_input = _find_homeserver(call)
+        homeserver, homeserver_key, homeserver_name_input, heater_id_input = (
+            _find_homeserver(call)
+        )
         if homeserver is None:
-            _LOGGER.error(
-                "Homeserver '%s' / Heater '%s' not found! Available names: %s",
-                homeserver_name_input,
-                heater_id_input,
-                list(hass.data[DOMAIN]["api"].keys()),
+            raise HomeAssistantError(
+                f"Homeserver '{homeserver_name_input}' / heater "
+                f"'{heater_id_input}' not found"
             )
-            return
         try:
-            await hass.async_add_executor_job(getattr(homeserver, method_name), value)
+            result = await hass.async_add_executor_job(
+                getattr(homeserver, method_name), value
+            )
         except Exception as ex:
-            _LOGGER.error("Error calling %s: %s", method_name, ex)
+            raise HomeAssistantError(f"Failed to call {method_name}: {ex}") from ex
+        if not result:
+            raise HomeAssistantError(f"Failed to call {method_name}")
+        fetcher = hass.data[DOMAIN].get("fetcher")
+        if fetcher is not None:
+            fetcher.invalidate_setup(homeserver_key)
         await hass.data[DOMAIN]["coordinator"].async_refresh()
 
     async def async_handle_set_temperature(call):
@@ -323,16 +363,15 @@ async def async_setup(hass: core.HomeAssistant, config: dict) -> bool:
             elif valid_entity_id(temperature_input):
                 state = hass.states.get(temperature_input)
                 if state is None:
-                    _LOGGER.error("No state found for '%s'", temperature_input)
-                    return
+                    raise HomeAssistantError(
+                        f"No state found for '{temperature_input}'"
+                    )
                 temperature = int(state.state)
             else:
-                _LOGGER.error(
-                    "No valid value for '%s': %s",
-                    SERVICE_HEATER_TEMPERATURE,
-                    temperature_input,
+                raise HomeAssistantError(
+                    f"No valid value for '{SERVICE_HEATER_TEMPERATURE}': "
+                    f"{temperature_input}"
                 )
-                return
         else:
             temperature = temperature_input
 
@@ -343,36 +382,30 @@ async def async_setup(hass: core.HomeAssistant, config: dict) -> bool:
         """Handle the service call to set the flow limit."""
         value = call.data.get(SERVICE_VALUE_ATTRIBUTE)
         if value is None:
-            _LOGGER.error("Missing '%s' for set_flow_limit", SERVICE_VALUE_ATTRIBUTE)
-            return
+            raise HomeAssistantError("Missing 'value' for set_flow_limit")
         await _call_setter(call, "setFlowMax", value)
 
     async def async_handle_set_temperature_limit(call):
         """Handle the service call to set the temperature limit."""
         value = call.data.get(SERVICE_HEATER_TEMPERATURE)
         if value is None:
-            _LOGGER.error(
-                "Missing '%s' for set_temperature_limit", SERVICE_HEATER_TEMPERATURE
+            raise HomeAssistantError(
+                "Missing 'temperature' for set_temperature_limit"
             )
-            return
         await _call_setter(call, "setScaldProtection", value)
 
     async def async_handle_set_load_shedding(call):
         """Handle the service call to enable or disable load shedding."""
         value = call.data.get(SERVICE_ENABLED_ATTRIBUTE)
         if value is None:
-            _LOGGER.error(
-                "Missing '%s' for set_load_shedding", SERVICE_ENABLED_ATTRIBUTE
-            )
-            return
+            raise HomeAssistantError("Missing 'enabled' for set_load_shedding")
         await _call_setter(call, "setLoadShedding", _coerce_bool(value))
 
     async def async_handle_set_sound(call):
         """Handle the service call to enable or disable the sound."""
         value = call.data.get(SERVICE_ENABLED_ATTRIBUTE)
         if value is None:
-            _LOGGER.error("Missing '%s' for set_sound", SERVICE_ENABLED_ATTRIBUTE)
-            return
+            raise HomeAssistantError("Missing 'enabled' for set_sound")
         await _call_setter(call, "setSound", _coerce_bool(value))
 
     hass.services.async_register(

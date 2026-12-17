@@ -19,6 +19,8 @@ from .const import (
     CONF_HEATER_ID,
     CONF_NAME,
     CONF_PASSWORD,
+    CONF_WRITE_USERNAME,
+    CONF_WRITE_PASSWORD,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -86,20 +88,31 @@ class Clage_HomeserverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 homeserver_id = user_input[CONF_HOMESERVER_ID]
                 heater_id = user_input[CONF_HEATER_ID]
                 password = user_input[CONF_PASSWORD]
-                can_connect = await self.hass.async_add_executor_job(
-                    self._check_ip_address, ip_address, homeserver_id, heater_id, password
-                )
-                if can_connect:
-                    return self.async_create_entry(
-                        title=name,
-                        data={
-                            CONF_NAME: name,
-                            CONF_HOMESERVER_IP_ADDRESS: ip_address,
-                            CONF_HOMESERVER_ID: homeserver_id,
-                            CONF_HEATER_ID: heater_id,
-                            CONF_PASSWORD: password
-                        },
+                write_username = user_input.get(CONF_WRITE_USERNAME, "")
+                write_password = user_input.get(CONF_WRITE_PASSWORD, "")
+                if bool(write_username) != bool(write_password):
+                    self._errors[CONF_WRITE_USERNAME] = "write_credentials_incomplete"
+                else:
+                    can_connect = await self.hass.async_add_executor_job(
+                        self._check_ip_address,
+                        ip_address,
+                        homeserver_id,
+                        heater_id,
+                        password,
                     )
+                    if can_connect:
+                        return self.async_create_entry(
+                            title=name,
+                            data={
+                                CONF_NAME: name,
+                                CONF_HOMESERVER_IP_ADDRESS: ip_address,
+                                CONF_HOMESERVER_ID: homeserver_id,
+                                CONF_HEATER_ID: heater_id,
+                                CONF_PASSWORD: password,
+                                CONF_WRITE_USERNAME: write_username,
+                                CONF_WRITE_PASSWORD: write_password,
+                            },
+                        )
 
         else:
             user_input = {
@@ -108,6 +121,8 @@ class Clage_HomeserverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_HOMESERVER_ID: "",
                 CONF_HEATER_ID: "",
                 CONF_PASSWORD: "",
+                CONF_WRITE_USERNAME: "",
+                CONF_WRITE_PASSWORD: "",
             }
         return self.async_show_form(
             step_id="user",
@@ -127,6 +142,14 @@ class Clage_HomeserverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Required(
                         CONF_PASSWORD, default=user_input[CONF_PASSWORD]
                     ): str,
+                    vol.Optional(
+                        CONF_WRITE_USERNAME,
+                        default=user_input.get(CONF_WRITE_USERNAME, ""),
+                    ): str,
+                    vol.Optional(
+                        CONF_WRITE_PASSWORD,
+                        default=user_input.get(CONF_WRITE_PASSWORD, ""),
+                    ): str,
                 }
             ),
             errors=self._errors,
@@ -143,12 +166,17 @@ class ClageHomeserverOptionsFlowHandler(config_entries.OptionsFlow):
         errors = {}
 
         if user_input is not None:
-            # Update the config entry data with new values
-            new_data = {**self.config_entry.data, **user_input}
-            self.hass.config_entries.async_update_entry(
-                self.config_entry, data=new_data
-            )
-            return self.async_create_entry(title="", data={})
+            write_username = user_input.get(CONF_WRITE_USERNAME, "")
+            write_password = user_input.get(CONF_WRITE_PASSWORD, "")
+            if bool(write_username) != bool(write_password):
+                errors[CONF_WRITE_USERNAME] = "write_credentials_incomplete"
+            else:
+                # Update the config entry data with new values
+                new_data = {**self.config_entry.data, **user_input}
+                self.hass.config_entries.async_update_entry(
+                    self.config_entry, data=new_data
+                )
+                return self.async_create_entry(title="", data={})
 
         return self.async_show_form(
             step_id="init",
@@ -169,6 +197,14 @@ class ClageHomeserverOptionsFlowHandler(config_entries.OptionsFlow):
                     vol.Required(
                         CONF_PASSWORD,
                         default=self.config_entry.data.get(CONF_PASSWORD, ""),
+                    ): str,
+                    vol.Optional(
+                        CONF_WRITE_USERNAME,
+                        default=self.config_entry.data.get(CONF_WRITE_USERNAME, ""),
+                    ): str,
+                    vol.Optional(
+                        CONF_WRITE_PASSWORD,
+                        default=self.config_entry.data.get(CONF_WRITE_PASSWORD, ""),
                     ): str,
                 }
             ),

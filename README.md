@@ -111,8 +111,32 @@ service: clage_homeserver.set_flow_limit
 data:
   homeserver_name: dsx_server_keller
   heater_id: "2016FFEE22"
-  value: "6.5"
+value: "6.5"
 ```
+
+# Write Access
+
+Reading data always uses the `appuser` account. Some firmware versions reject
+write operations with this account and require an installation account such as
+`appadmin`. In that case, set the optional **Installation account username** and
+**Installation account password** in the integration or its options.
+
+Writes first try `appuser`. On HTTP 403 the integration retries with the
+configured installation account and uses it for further writes. Leave both
+fields empty to use `appuser` only.
+
+# Firmware Note: Device Lifetime Counters
+
+The sensors **Gesamt-Wasserverbrauch (Gerät)** and **Zapfungen (Gerät)** use
+lifetime counters reported by the heater's setup data. On the tested DSX Touch
+with firmware 1.0.6, `totalTappings` was unstable and often equal to
+`timerPowerOn`, while `totalWaterConsumption` did not increase with new tap
+logs. A DSX Touch with firmware 2.1.15 reported both values consistently.
+
+The integration exposes the device-reported values as-is. If you use older
+firmware and do not want these unreliable values in Home Assistant, disable the
+two sensors in the entity settings. The log-based consumption sensors and the
+device energy counter are not affected.
 
 # Upgrading
 

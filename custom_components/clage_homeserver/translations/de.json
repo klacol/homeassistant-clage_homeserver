@@ -10,7 +10,9 @@
           "ipAddress": "Die IP-Adresse des Homeservers im lokalen Netzwerk (z.B. 192.168.9.65).",
           "homeserverId": "Die ID des Homeservers. Diese kann in der CLAGE Smart-Control App abgerufen werden, unter 'Einstellung/Geräte/DSX Server/Server-ID'.",
           "heaterId": "Die ID des Durchlauferhitzers, der an den Homeserver angeschlossen oder in dem der Homeserver integriert ist. Diese kann in der CLAGE Smart-Control App abgerufen werden, unter 'Einstellung/Geräte/DSX Touch/Gerätekennung'.",
-          "password": "Das App-Passwort des Homeservers. Standardwert ist 'smart'."
+          "password": "Das App-Passwort des Homeservers. Standardwert ist 'smart'.",
+          "writeUsername": "Benutzername des Installationskontos (optional, z. B. 'appadmin'). Wird nur für Schreibzugriffe verwendet, wenn der normale Benutzer abgelehnt wird.",
+          "writePassword": "Passwort des Installationskontos (optional)."
         }
       }
     },
@@ -24,7 +26,8 @@
       "already_configured": "Das Gerät ist bereits konfiguriert.",
       "could_not_connect": "Es konnte keine Verbindung zur CLAGE-API hergestellt werden.",
       "homeserver_not_active": "Der Homeserver ist nicht aktiv.",
-      "invalid_ip": "Die IP-Adresse ist ungültig."
+      "invalid_ip": "Die IP-Adresse ist ungültig.",
+      "write_credentials_incomplete": "Benutzername und Passwort des Installationskontos müssen zusammen angegeben werden."
     }
   },
   "options": {
@@ -36,9 +39,14 @@
           "ipAddress": "IP-Adresse des Homeservers.",
           "homeserverId": "Homeserver-ID.",
           "heaterId": "Durchlauferhitzer-ID.",
-          "password": "App-Passwort."
+          "password": "App-Passwort.",
+          "writeUsername": "Benutzername des Installationskontos (optional, z. B. 'appadmin'). Wird nur für Schreibzugriffe verwendet, wenn der normale Benutzer abgelehnt wird.",
+          "writePassword": "Passwort des Installationskontos (optional)."
         }
       }
+    },
+    "error": {
+      "write_credentials_incomplete": "Benutzername und Passwort des Installationskontos müssen zusammen angegeben werden."
     }
   },
   "services": {
