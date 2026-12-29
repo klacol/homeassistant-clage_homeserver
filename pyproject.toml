@@ -1,0 +1,25 @@
+[project]
+name = "clage-homeserver-integration"
+version = "0.1.24"
+description = "Home Assistant integration for the CLAGE DSX Touch water heater via the CLAGE HomeServer"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14.2"
+dependencies = [
+    "clage-homeserver==0.1.19",
+]
+
+[dependency-groups]
+dev = [
+    "pytest-homeassistant==2026.12.4",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-p no:respx"
+pythonpath = "."
+testpaths = ["tests"]

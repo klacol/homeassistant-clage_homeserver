@@ -1,0 +1,38 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run Tests",
+      "type": "process",
+      "command": "uv",
+      "args": ["run", "--locked", "pytest", "-q"],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": [],
+      "windows": {
+        "command": "docker",
+        "args": [
+          "run",
+          "--rm",
+          "-e",
+          "UV_PROJECT_ENVIRONMENT=/tmp/venv",
+          "-v",
+          "${workspaceFolder}:/workspace",
+          "-w",
+          "/workspace",
+          "ghcr.io/astral-sh/uv:python3.14-bookworm-slim",
+          "sh",
+          "-c",
+          "uv sync --locked && uv run pytest -q"
+        ]
+      }
+    }
+  ]
+}

@@ -159,3 +159,16 @@ The total energy and total water consumption sensors are unchanged.
 The integration is built on the [clage_homeserver](https://github.com/klacol/clage_homeserver) Python library.
 
 Integration tests use the official Home Assistant test package [pytest-homeassistant](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant).
+
+This project uses [uv](https://docs.astral.sh/uv/) for dependency management and
+requires Python 3.14.2 or newer.
+
+```bash
+uv sync --locked
+uv run pytest -q
+```
+
+In VS Code, run the default test task **Run Tests** from the task menu.
+
+The Home Assistant test harness requires a Unix environment. On Windows, run the
+tests in WSL or a Linux container.
